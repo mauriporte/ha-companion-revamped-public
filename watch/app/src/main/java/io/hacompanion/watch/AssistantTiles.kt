@@ -33,8 +33,9 @@ import androidx.wear.watchface.complications.datasource.SuspendingComplicationDa
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * An assistant tile: one big accent-coloured button on near-black that opens AssistantActivity in [mode]. Nothing is fetched, so it
- * draws instantly. Two subclasses, because Wear OS shows one tile per service: Hablar (voice) and Escribir (text).
+ * An assistant tile: accent-coloured buttons on near-black that open the assistant's screen in [mode]. Nothing is fetched,
+ * so it draws instantly. Wear OS shows one tile per service, hence one subclass per mode. The first assistant's tiles
+ * also carry the second one when it is set up: [verb] on top and two smaller buttons side by side, each with its name.
  */
 abstract class AssistantTile(
     private val mode: String, private val icon: ImageVector, private val verb: String,
@@ -43,39 +44,61 @@ abstract class AssistantTile(
 ) : TileService() {
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         Config.load(this)
-        val label = "$verb ${who.label}" // the name comes from config.json
-        val open = ModifiersBuilders.Clickable.Builder().setId(mode).setOnClick(
-            ActionBuilders.LaunchAction.Builder().setAndroidActivity(
-                ActionBuilders.AndroidActivity.Builder().setPackageName(packageName).setClassName(screen.name)
-                    .addKeyToExtraMapping(AssistantActivity.MODE, ActionBuilders.AndroidStringExtra.Builder().setValue(mode).build())
-                    .build()
-            ).build()
-        ).build()
-        val column = LayoutElementBuilders.Column.Builder()
-            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-            .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(open).build())
-            .addContent(LayoutElementBuilders.Image.Builder().setResourceId("button").setWidth(dp(BUTTON_DP)).setHeight(dp(BUTTON_DP)).build())
-            .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(10f)).build())
-            .addContent(
-                LayoutElementBuilders.Text.Builder().setText(label).setFontStyle(
-                    LayoutElementBuilders.FontStyle.Builder().setSize(sp(16f)).setColor(argb(SOFT.toArgb())).build()
-                ).build()
-            )
-            .build()
-        val root = LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand()).addContent(column).build()
+        val targets = if (who == Assistant.FIRST && Assistant.SECOND.pipeline.isNotBlank())
+            listOf(Assistant.FIRST to AssistantActivity::class.java, Assistant.SECOND to Assistant2Activity::class.java)
+        else listOf(who to screen)
+        val column = LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        if (targets.size == 1) {
+            column.setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(open(screen)).build())
+                .addContent(button(BUTTON_DP))
+                .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(10f)).build())
+                .addContent(text("$verb ${who.label}", 16f)) // the name comes from config.json
+        } else {
+            val row = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+            targets.forEachIndexed { i, (one, target) ->
+                if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(14f)).build())
+                row.addContent(
+                    LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                        .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(open(target)).build())
+                        .addContent(button(SMALL_DP))
+                        .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(6f)).build())
+                        .addContent(text(one.label, 15f))
+                        .build()
+                )
+            }
+            column.addContent(text(if (mode == AssistantActivity.VOICE) "Hablar" else "Escribir", 16f))
+                .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(10f)).build())
+                .addContent(row.build())
+        }
+        val root = LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand()).addContent(column.build()).build()
         return now(TileBuilders.Tile.Builder().setResourcesVersion(resVersion()).setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(root)).build())
     }
+
+    private fun open(target: Class<out AssistantActivity>) = ModifiersBuilders.Clickable.Builder().setId(mode + ":" + target.simpleName).setOnClick(
+        ActionBuilders.LaunchAction.Builder().setAndroidActivity(
+            ActionBuilders.AndroidActivity.Builder().setPackageName(packageName).setClassName(target.name)
+                .addKeyToExtraMapping(AssistantActivity.MODE, ActionBuilders.AndroidStringExtra.Builder().setValue(mode).build())
+                .build()
+        ).build()
+    ).build()
+
+    private fun button(size: Float) = LayoutElementBuilders.Image.Builder().setResourceId("button").setWidth(dp(size)).setHeight(dp(size)).build()
+
+    private fun text(t: String, size: Float) = LayoutElementBuilders.Text.Builder().setText(t).setFontStyle(
+        LayoutElementBuilders.FontStyle.Builder().setSize(sp(size)).setColor(argb(SOFT.toArgb())).build()
+    ).build()
 
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> =
         now(ResourceBuilders.Resources.Builder().setVersion(resVersion()).addIdToImageMapping("button", RingTile.png(RingTile.button(icon, DISC, Accent.color(this), BUTTON_PX))).build())
 
     /** The accent is in the version, so a new colour redraws the button instead of reusing the cached one. */
-    private fun resVersion() = "assistant-1-" + Integer.toHexString(Accent.color(this).toArgb())
+    private fun resVersion() = "assistant-2-" + Integer.toHexString(Accent.color(this).toArgb())
 
     private fun <T> now(v: T): ListenableFuture<T> = CallbackToFutureAdapter.getFuture { it.set(v); "assistant-tile" }
 
     companion object {
         private const val BUTTON_DP = 110f
+        private const val SMALL_DP = 76f
         private const val BUTTON_PX = 240
         private val DISC = Color(0xFF1C1C1E)
         private val SOFT = Color(0xFFC9CBD3)

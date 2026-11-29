@@ -12,8 +12,8 @@ android {
         applicationId = "io.hacompanion.watch"
         minSdk = 30
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
     }
     buildTypes {
         // personal sideload: optimized build signed with the debug key; the debug build launches to a black screen for seconds on older watches
