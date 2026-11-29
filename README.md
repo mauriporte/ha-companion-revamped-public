@@ -15,6 +15,8 @@ A Home Assistant client for Wear OS watches that mirrors one of your dashboards 
 - **Safety:** kill switches (`*kill_switch*`) and locks ask ✗ / ✓ first; the alarm arms only from its own ALARMA prompt.
 - **Alarm:** arms total (`alarm_arm_away`); if the panel rejects it because zones are open and Verisure OWA's `verisure_owa.force_arm` is available, force-arms skipping those zones and shows which.
 - **Tiles:** a round tile with a center button (opens the ALARMA prompt, or Favoritos when no alarm is configured; optional logo) and 8 buttons around it, one every 45°, showing live state, configured in `config.json` (`ring`); and an **Alarma** tile with just a big shield (red when armed) that opens the ALARMA prompt.
+- **Assistants (optional):** up to two HA Assist agents, each with a Hablar (push-to-talk) and an Escribir (keyboard/dictation) tile, plus a complication for the first one. Set them in `config.json` under `assistants` (`name`, `agent`, `pipeline` and an optional language `select`); the answer is shown on the watch. A conversation continues for 10 minutes after the last reply.
+- **Accent:** the assistant screen and tiles use orange, or `files/accent` (`#RRGGBB`) pushed onto one watch, or an `accent` from the JSON at `accentUrl` (read with the HA token, so several devices can share one colour).
 - **Connectivity:** one WebSocket while the app is open, subscribed only to the entities shown; tries the home address, then the remote one, and remembers which worked.
 
 ## Setup
@@ -25,7 +27,8 @@ A Home Assistant client for Wear OS watches that mirrors one of your dashboards 
 4. Install with ADB over Wi‑Fi: `adb connect <watch-ip>:5555` then `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 5. Create a long-lived access token in HA (Profile → Security) and run `watch/set-token.ps1 -Watch <watch-ip>:5555`. The script uses `run-as`, so it needs the debug build; afterwards you can install the optimized `assembleRelease` build over it (`install -r` keeps the token).
 6. Add the tiles: long-press a tile → + → HA Companion and/or Alarma.
-7. Chats (optional): install [ha-beeper](https://github.com/mauriporte/ha-beeper) in HA; the watch asks for the microphone the first time you record a voice note.
+7. Assistants (optional): fill in `assistants` with your conversation agent ids and assist pipeline ids (Settings → Voice assistants), then add the Asistente tiles.
+8. Chats (optional): install [ha-beeper](https://github.com/mauriporte/ha-beeper) in HA; the watch asks for the microphone the first time you record a voice note.
 
 ## Dashboard conventions
 

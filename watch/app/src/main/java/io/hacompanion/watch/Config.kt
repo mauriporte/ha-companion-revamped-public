@@ -17,6 +17,10 @@ object Config {
     var away = ""; private set
     var servers: List<Server> = emptyList(); private set
     var ring: List<RingButton> = emptyList(); private set
+    /** Up to two assistants for the Hablar / Escribir tiles (a blank pipeline = that one isn't set up). */
+    var assistants: List<AssistantCfg> = emptyList(); private set
+    /** Optional JSON with an "accent" ("#RRGGBB") for the assistant screen and tiles (blank = always orange). */
+    var accentUrl = ""; private set
     var loaded = false; private set
 
     /** False when assets/config.json is missing or broken; the app then explains instead of crashing. */
@@ -34,6 +38,10 @@ object Config {
         alarm = j.optString("alarm")
         weather = j.optString("weather")
         away = j.optString("away")
+        assistants = j.optJSONArray("assistants").objects().map {
+            AssistantCfg(it.optString("name"), it.optString("agent"), it.optString("pipeline"), it.optString("language"))
+        }
+        accentUrl = j.optString("accentUrl")
         servers = j.optJSONArray("servers").objects().map {
             // optString turns JSON null into the text "null", which HA rejects as an entity id (and drops the whole subscription)
             Server(it.optString("name"), it.optString("cpu"), it.optString("ram"), it.optString("disk"), it.str("temp"))
@@ -53,3 +61,5 @@ object Config {
     private fun JSONArray?.objects(): List<JSONObject> =
         if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 }
+
+class AssistantCfg(val name: String, val agent: String, val pipeline: String, val language: String)

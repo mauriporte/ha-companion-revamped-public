@@ -12,8 +12,8 @@ android {
         applicationId = "io.hacompanion.watch"
         minSdk = 30
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
     }
     buildTypes {
         // personal sideload: optimized build signed with the debug key; the debug build launches to a black screen for seconds on older watches
@@ -47,6 +47,7 @@ dependencies {
     implementation("androidx.concurrent:concurrent-futures:1.2.0")
     implementation("androidx.wear:wear-input:1.1.0") // system keyboard / voice / quick-reply input for chat replies
     implementation("androidx.wear:wear-remote-interactions:1.0.0") // open chat links on the phone
+    implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1") // the assistant complication
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // Android's org.json is a stub in JVM unit tests

@@ -53,5 +53,86 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Assistant push-to-talk: two tiles per assistant (voice, text), the first one's complication, and the screens they open -->
+        <service
+            android:name=".AssistantVoiceTile"
+            android:exported="true"
+            android:label="Asistente · Hablar"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_mic" />
+        </service>
+
+        <service
+            android:name=".AssistantTextTile"
+            android:exported="true"
+            android:label="Asistente · Escribir"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_mic" />
+        </service>
+
+        <service
+            android:name=".Assistant2VoiceTile"
+            android:exported="true"
+            android:label="Asistente 2 · Hablar"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_mic" />
+        </service>
+
+        <service
+            android:name=".Assistant2TextTile"
+            android:exported="true"
+            android:label="Asistente 2 · Escribir"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_mic" />
+        </service>
+
+        <service
+            android:name=".AssistantComplication"
+            android:exported="true"
+            android:icon="@drawable/ic_mic"
+            android:label="Asistente"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="MONOCHROMATIC_IMAGE,SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="0" />
+        </service>
+
+        <!-- exported: the tiles launch it through the system's tile renderer -->
+        <activity
+            android:name=".AssistantActivity"
+            android:exported="true"
+            android:taskAffinity=".assistant" />
+
+        <activity
+            android:name=".Assistant2Activity"
+            android:exported="true"
+            android:taskAffinity=".assistant2" />
     </application>
 </manifest>

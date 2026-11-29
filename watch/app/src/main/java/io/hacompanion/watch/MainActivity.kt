@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         ha?.connect()
+        Thread { Accent.refresh(applicationContext) }.start()
     }
 
     override fun onStop() {

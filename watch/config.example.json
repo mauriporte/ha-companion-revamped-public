@@ -5,6 +5,11 @@
   "alarm": "alarm_control_panel.home_alarm",
   "weather": "weather.home",
   "away": "switch.away_mode",
+  "assistants": [
+    {"name": "Nabu", "agent": "conversation.home_assistant", "pipeline": "<assist pipeline id>", "language": ""},
+    {"name": "Asistente 2", "agent": "conversation.my_llm_agent", "pipeline": "<assist pipeline id>"}
+  ],
+  "accentUrl": "",
   "servers": [
     {"name": "Server 1", "cpu": "sensor.server1_cpu", "ram": "sensor.server1_memory", "disk": "sensor.server1_disk", "temp": "sensor.server1_temperature"},
     {"name": "NAS", "cpu": "sensor.nas_cpu", "ram": "sensor.nas_memory", "disk": "sensor.nas_disk", "temp": null}
