@@ -95,6 +95,14 @@ class Assistant2Activity : AssistantActivity() {
     override val who = Assistant.SECOND
 }
 
+class Assistant3Activity : AssistantActivity() {
+    override val who = Assistant.THIRD
+}
+
+class Assistant4Activity : AssistantActivity() {
+    override val who = Assistant.FOURTH
+}
+
 @Composable
 private fun AssistantScreen(client: AssistantClient, startWithVoice: Boolean) {
     val ctx = androidx.compose.ui.platform.LocalContext.current

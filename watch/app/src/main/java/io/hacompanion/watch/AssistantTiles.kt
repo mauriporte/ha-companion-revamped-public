@@ -44,9 +44,14 @@ abstract class AssistantTile(
 ) : TileService() {
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         Config.load(this)
-        val targets = if (who == Assistant.FIRST && Assistant.SECOND.pipeline.isNotBlank())
-            listOf(Assistant.FIRST to AssistantActivity::class.java, Assistant.SECOND to Assistant2Activity::class.java)
-        else listOf(who to screen)
+        // a pair's first slot shows both once the second one is set up
+        val targets = when {
+            who == Assistant.FIRST && Assistant.SECOND.pipeline.isNotBlank() ->
+                listOf(Assistant.FIRST to AssistantActivity::class.java, Assistant.SECOND to Assistant2Activity::class.java)
+            who == Assistant.THIRD && Assistant.FOURTH.pipeline.isNotBlank() ->
+                listOf(Assistant.THIRD to Assistant3Activity::class.java, Assistant.FOURTH to Assistant4Activity::class.java)
+            else -> listOf(who to screen)
+        }
         val column = LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         if (targets.size == 1) {
             column.setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(open(screen)).build())
@@ -112,6 +117,11 @@ class AssistantTextTile : AssistantTile(AssistantActivity.TEXT, Icons.Filled.Key
 class Assistant2VoiceTile : AssistantTile(AssistantActivity.VOICE, Icons.Filled.Mic, "Hablar con", Assistant.SECOND, Assistant2Activity::class.java)
 
 class Assistant2TextTile : AssistantTile(AssistantActivity.TEXT, Icons.Filled.Keyboard, "Escribir a", Assistant.SECOND, Assistant2Activity::class.java)
+
+// The second pair (slots 3 and 4, e.g. external AIs): its own tiles, apart from the first pair's
+class Assistant3VoiceTile : AssistantTile(AssistantActivity.VOICE, Icons.Filled.Mic, "Hablar con", Assistant.THIRD, Assistant3Activity::class.java)
+
+class Assistant3TextTile : AssistantTile(AssistantActivity.TEXT, Icons.Filled.Keyboard, "Escribir a", Assistant.THIRD, Assistant3Activity::class.java)
 
 /** The first assistant for any watch face slot: a mic that opens the voice screen. */
 class AssistantComplication : SuspendingComplicationDataSourceService() {

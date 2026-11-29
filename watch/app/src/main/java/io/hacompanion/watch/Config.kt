@@ -17,7 +17,7 @@ object Config {
     var away = ""; private set
     var servers: List<Server> = emptyList(); private set
     var ring: List<RingButton> = emptyList(); private set
-    /** Up to two assistants for the Hablar / Escribir tiles (a blank pipeline = that one isn't set up). */
+    /** Up to four assistants (two tile pairs) for the Hablar / Escribir tiles (a blank pipeline = that one isn't set up). */
     var assistants: List<AssistantCfg> = emptyList(); private set
     /** Optional JSON with an "accent" ("#RRGGBB") for the assistant screen and tiles (blank = always orange). */
     var accentUrl = ""; private set

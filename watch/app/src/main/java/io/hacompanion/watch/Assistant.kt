@@ -20,11 +20,15 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * The two assistant slots on the watch, each from config.json's "assistants" list: a name, an HA conversation agent,
+ * The four assistant slots on the watch, each from config.json's "assistants" list: a name, an HA conversation agent,
  * an assist pipeline and optionally a select with the language ("English..." -> en, anything else -> es).
+ * The first two share one pair of tiles, the third and fourth (e.g. external AIs) another.
  */
 enum class Assistant(private val slot: Int) {
-    FIRST(0), SECOND(1);
+    FIRST(0), SECOND(1), THIRD(2), FOURTH(3);
+
+    /** Each slot's own conversation store. */
+    val prefs get() = if (slot == 0) "assistant" else "assistant${slot + 1}"
 
     private val cfg get() = Config.assistants.getOrNull(slot)
     val label get() = cfg?.name?.ifBlank { null } ?: "Asistente"
@@ -73,7 +77,7 @@ class AssistantClient(private val ctx: Context, val who: Assistant) {
     private val token = File(ctx.filesDir, "token").takeIf { it.exists() }?.readText()?.trim().orEmpty()
     private val urls = Config.urls(File(ctx.filesDir, "url").takeIf { it.exists() }?.readText()?.trim())
     private val last = File(ctx.filesDir, MainActivity.LAST_URL)
-    private val prefs = ctx.getSharedPreferences(if (who == Assistant.FIRST) "assistant" else "assistant2", Context.MODE_PRIVATE)
+    private val prefs = ctx.getSharedPreferences(who.prefs, Context.MODE_PRIVATE)
     // LLM agents can take 5-20 s: HA's guidance is a 150 s timeout
     private val http = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(150, TimeUnit.SECONDS).pingInterval(20, TimeUnit.SECONDS).build()
 

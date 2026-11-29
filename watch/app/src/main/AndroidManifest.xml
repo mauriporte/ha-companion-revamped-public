@@ -108,6 +108,32 @@
         </service>
 
         <service
+            android:name=".Assistant3VoiceTile"
+            android:exported="true"
+            android:label="Asistentes 3 y 4 · Hablar"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_mic" />
+        </service>
+
+        <service
+            android:name=".Assistant3TextTile"
+            android:exported="true"
+            android:label="Asistentes 3 y 4 · Escribir"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_mic" />
+        </service>
+
+        <service
             android:name=".AssistantComplication"
             android:exported="true"
             android:icon="@drawable/ic_mic"
@@ -134,5 +160,15 @@
             android:name=".Assistant2Activity"
             android:exported="true"
             android:taskAffinity=".assistant2" />
+
+        <activity
+            android:name=".Assistant3Activity"
+            android:exported="true"
+            android:taskAffinity=".assistant3" />
+
+        <activity
+            android:name=".Assistant4Activity"
+            android:exported="true"
+            android:taskAffinity=".assistant4" />
     </application>
 </manifest>

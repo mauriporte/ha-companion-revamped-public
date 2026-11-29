@@ -55,4 +55,13 @@ class AssistantTest {
         Config.apply(JSONObject("{}"))
         assertEquals("", Assistant.FIRST.pipeline) // not set up
     }
+
+    @Test
+    fun secondPairIsSlotsThreeAndFourWithTheirOwnConversations() {
+        Config.apply(JSONObject("""{"assistants":[{},{},{"name":"Claude","pipeline":"p3"},{"name":"Gemini","pipeline":"p4"}]}"""))
+        assertEquals("Claude", Assistant.THIRD.label)
+        assertEquals("p4", Assistant.FOURTH.pipeline)
+        assertEquals(listOf("assistant", "assistant2", "assistant3", "assistant4"), Assistant.values().map { it.prefs })
+        Config.apply(JSONObject("{}"))
+    }
 }
