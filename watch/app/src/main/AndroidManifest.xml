@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- voice notes to Beeper chats -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- HA is usually plain HTTP on the LAN -->
     <application
@@ -149,6 +150,24 @@
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
                 android:value="0" />
         </service>
+
+        <!-- push-to-talk: opened from the home list's PTT card, or by STEM_1 once it's mapped to the PTT shortcut (PttKey) -->
+        <activity
+            android:name=".PttActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=".ptt" />
+
+        <activity-alias
+            android:name=".PttKey"
+            android:exported="true"
+            android:label="PTT"
+            android:targetActivity=".PttActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- exported: the tiles launch it through the system's tile renderer -->
         <activity

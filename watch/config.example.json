@@ -12,6 +12,7 @@
     {"name": "Gemini", "agent": "conversation.google_ai_conversation", "pipeline": "<assist pipeline id>"}
   ],
   "accentUrl": "",
+  "pttPipeline": "",
   "servers": [
     {"name": "Server 1", "cpu": "sensor.server1_cpu", "ram": "sensor.server1_memory", "disk": "sensor.server1_disk", "temp": "sensor.server1_temperature"},
     {"name": "NAS", "cpu": "sensor.nas_cpu", "ram": "sensor.nas_memory", "disk": "sensor.nas_disk", "temp": null}

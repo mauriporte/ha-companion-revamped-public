@@ -21,6 +21,15 @@ class AssistantTest {
     }
 
     @Test
+    fun pushToTalkRunsToTtsAndFindsTheAudio() {
+        assertEquals("tts", AssistantProto.runRequest(1, "pipe", null, tts = true).getString("end_stage"))
+        val e = JSONObject("""{"data":{"tts_output":{"url":"/api/tts_proxy/a.mp3"}}}""")
+        assertEquals("http://h:8123/api/tts_proxy/a.mp3", AssistantProto.ttsUrl(e, "http://h:8123/"))
+        assertEquals("https://x/a.mp3", AssistantProto.ttsUrl(JSONObject("""{"data":{"tts_output":{"url":"https://x/a.mp3"}}}"""), "http://h"))
+        assertNull(AssistantProto.ttsUrl(JSONObject("{}"), "http://h"))
+    }
+
+    @Test
     fun handlerByteAndFrames() {
         val start = JSONObject("""{"type":"run-start","data":{"runner_data":{"stt_binary_handler_id":7,"timeout":300}}}""")
         assertEquals(7, AssistantProto.handlerId(start))

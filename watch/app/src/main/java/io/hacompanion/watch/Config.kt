@@ -21,6 +21,8 @@ object Config {
     var assistants: List<AssistantCfg> = emptyList(); private set
     /** Optional JSON with an "accent" ("#RRGGBB") for the assistant screen and tiles (blank = always orange). */
     var accentUrl = ""; private set
+    /** Push-to-talk's pipeline, one WITH TTS so the watch can speak the answer (blank = the first assistant's). */
+    var pttPipeline = ""; private set
     var loaded = false; private set
 
     /** False when assets/config.json is missing or broken; the app then explains instead of crashing. */
@@ -42,6 +44,7 @@ object Config {
             AssistantCfg(it.optString("name"), it.optString("agent"), it.optString("pipeline"), it.optString("language"))
         }
         accentUrl = j.optString("accentUrl")
+        pttPipeline = j.optString("pttPipeline")
         servers = j.optJSONArray("servers").objects().map {
             // optString turns JSON null into the text "null", which HA rejects as an entity id (and drops the whole subscription)
             Server(it.optString("name"), it.optString("cpu"), it.optString("ram"), it.optString("disk"), it.str("temp"))

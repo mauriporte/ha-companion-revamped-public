@@ -37,8 +37,8 @@ enum class Assistant(private val slot: Int) {
     val language get() = cfg?.language.orEmpty()
 }
 
-/** What the assistant heard (voice only) and answered. */
-class AssistantReply(val heard: String?, val text: String)
+/** What the assistant heard (voice only) and answered; a push-to-talk run adds the spoken answer's [audio] address. */
+class AssistantReply(val heard: String?, val text: String, val audio: String? = null)
 
 /** The small protocol pieces, kept pure so they can be unit-tested. */
 object AssistantProto {
@@ -50,10 +50,10 @@ object AssistantProto {
     /** A conversation continues for 10 minutes after the last reply, then a new one starts. */
     fun keep(lastReplyMillis: Long, now: Long) = lastReplyMillis > 0 && now - lastReplyMillis < 10 * 60_000
 
-    /** STT → intent only: the answer is shown on the watch, so the pipeline needs no TTS. */
-    fun runRequest(id: Int, pipeline: String, conversationId: String?): JSONObject =
+    /** STT → intent for the tiles (the answer is shown on the watch); push-to-talk runs on to TTS ([tts]) to speak it. */
+    fun runRequest(id: Int, pipeline: String, conversationId: String?, tts: Boolean = false): JSONObject =
         JSONObject().put("id", id).put("type", "assist_pipeline/run")
-            .put("start_stage", "stt").put("end_stage", "intent").put("pipeline", pipeline)
+            .put("start_stage", "stt").put("end_stage", if (tts) "tts" else "intent").put("pipeline", pipeline)
             .put("input", JSONObject().put("sample_rate", SAMPLE_RATE))
             .apply { conversationId?.let { put("conversation_id", it) } }
 
@@ -67,6 +67,11 @@ object AssistantProto {
 
     fun replyText(intentOutput: JSONObject?): String =
         intentOutput?.optJSONObject("response")?.optJSONObject("speech")?.optJSONObject("plain")?.optString("speech").orEmpty()
+
+    /** tts-end's audio address, made absolute against the HA address the run used. */
+    fun ttsUrl(event: JSONObject, base: String): String? =
+        event.optJSONObject("data")?.optJSONObject("tts_output")?.optString("url")?.ifBlank { null }
+            ?.let { if (it.startsWith("http")) it else base.trimEnd('/') + "/" + it.trimStart('/') }
 }
 
 /**
@@ -117,8 +122,25 @@ class AssistantClient(private val ctx: Context, val who: Assistant) {
         AssistantReply(null, AssistantProto.replyText(r).ifBlank { "(sin respuesta)" })
     }
 
-    /** Starts a voice run: audio is recorded right away and streamed as soon as HA hands out the handler byte. */
-    fun listen(events: VoiceEvents) = VoiceRun(events).also { it.start() }
+    /** The assistant's language right now (es/en, from its select); es when it has none or HA can't say. */
+    suspend fun language(): String = withContext(Dispatchers.IO) {
+        if (who.language.isBlank()) "es" else AssistantProto.language(rest("/api/states/${who.language}")?.optString("state"))
+    }
+
+    /** Fetches [url] into [to]; false on any failure. */
+    fun download(url: String, to: File): Boolean = runCatching {
+        http.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            if (!r.isSuccessful) return false
+            r.body!!.byteStream().use { i -> to.outputStream().use { i.copyTo(it) } }
+            true
+        }
+    }.getOrDefault(false)
+
+    /**
+     * Starts a voice run: audio is recorded right away and streamed as soon as HA hands out the handler byte.
+     * [ptt]: push-to-talk, which runs [pipeline] on to TTS and replies with the answer's audio address.
+     */
+    fun listen(events: VoiceEvents, ptt: Boolean = false, pipeline: String = who.pipeline) = VoiceRun(events, ptt, pipeline).also { it.start() }
 
     interface VoiceEvents {
         fun heard(text: String)
@@ -126,7 +148,7 @@ class AssistantClient(private val ctx: Context, val who: Assistant) {
         fun failed(why: String)
     }
 
-    inner class VoiceRun(private val events: VoiceEvents) {
+    inner class VoiceRun(private val events: VoiceEvents, private val ptt: Boolean = false, private val pipeline: String = who.pipeline) {
         private val lock = Object()
         private var ws: WebSocket? = null
         private var handler: Int? = null
@@ -134,6 +156,7 @@ class AssistantClient(private val ctx: Context, val who: Assistant) {
         private var ended = false
         private var heard: String? = null
         private var finished = false
+        private var answer: String? = null // push-to-talk: the text, held until tts-end brings the audio
         @Volatile private var recording = false
         private var bases = ordered
 
@@ -170,7 +193,7 @@ class AssistantClient(private val ctx: Context, val who: Assistant) {
             when (m.optString("type")) {
                 "auth_required" -> sock.send(JSONObject().put("type", "auth").put("access_token", token).toString())
                 "auth_invalid" -> fail("Token inválido")
-                "auth_ok" -> sock.send(AssistantProto.runRequest(1, who.pipeline, conversation).toString())
+                "auth_ok" -> sock.send(AssistantProto.runRequest(1, pipeline, conversation, ptt).toString())
                 "result" -> if (!m.optBoolean("success")) fail(m.optJSONObject("error")?.optString("message") ?: "${who.label} no aceptó la petición")
                 "event" -> onEvent(sock, m.optJSONObject("event") ?: return)
             }
@@ -190,11 +213,20 @@ class AssistantClient(private val ctx: Context, val who: Assistant) {
                 "intent-end" -> {
                     val out = data?.optJSONObject("intent_output")
                     out?.optString("conversation_id")?.ifBlank { null }?.let { conversation = it }
+                    if (ptt) { answer = AssistantProto.replyText(out); return } // wait for tts-end
                     finished = true
                     events.replied(AssistantReply(heard, AssistantProto.replyText(out).ifBlank { "(sin respuesta)" }))
                 }
+                "tts-end" -> if (ptt && !finished) {
+                    finished = true
+                    events.replied(AssistantReply(heard, answer.orEmpty(), AssistantProto.ttsUrl(e, bases.firstOrNull().orEmpty())))
+                }
                 "error" -> fail(data?.optString("message")?.ifBlank { null } ?: "${who.label} no te entendió")
-                "run-end" -> sock.close(1000, null)
+                "run-end" -> {
+                    // a push-to-talk answer whose TTS never came: show the text anyway
+                    if (ptt && !finished && answer != null) { finished = true; events.replied(AssistantReply(heard, answer!!)) }
+                    sock.close(1000, null)
+                }
             }
         }
 

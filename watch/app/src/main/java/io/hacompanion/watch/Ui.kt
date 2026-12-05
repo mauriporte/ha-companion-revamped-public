@@ -84,6 +84,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.Tv
@@ -246,7 +247,7 @@ fun NoToken() = Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Al
     Text("Falta el token de HA.\nEjecuta set-token.ps1 en el PC.", color = Muted, fontSize = 13.sp)
 }
 
-val HOME_SECTIONS = listOf("fav", "chats", "menus", "areas", "res")
+val HOME_SECTIONS = listOf("ptt", "fav", "chats", "menus", "areas", "res")
 
 /** Saved order first (unknown keys dropped), then any section missing from it, so new sections still show. */
 fun homeOrder(saved: String?): List<String> {
@@ -279,6 +280,7 @@ fun Home(ha: Ha, go: (String) -> Unit) {
             items(order.size) { i ->
                 val key = order[i]
                 val (label, icon, tint, sub) = when (key) {
+                    "ptt" -> Section("${Assistant.FIRST.label} PTT", Icons.Filled.SmartToy, Accent.color(ctx), "Pulsa y habla")
                     "fav" -> Section("Favoritos", Icons.Filled.Star, Amber, d?.let { "${shown(it.fav.ids).size} entidades" })
                     "chats" -> Section("Chats", Icons.AutoMirrored.Filled.Chat, Color(0xFF25D366), "Beeper")
                     "menus" -> Section("Menús", Icons.Filled.Apps, HaBlue, d?.let { "${it.menus.size} servidores" })
@@ -287,7 +289,10 @@ fun Home(ha: Ha, go: (String) -> Unit) {
                 }
                 val route = when (key) { "fav" -> "fav"; "chats" -> "chats"; "menus" -> "list/menus"; "areas" -> "list/areas"; else -> "res" }
                 if (sorting) SortRow(label, icon, tint, up = { order = moved(order, i, -1) }, down = { order = moved(order, i, 1) })
-                else SectionChip(label, icon, tint, sub, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); sorting = true }) { go(route) }
+                else SectionChip(label, icon, tint, sub, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); sorting = true }) {
+                    // the push-to-talk screen is its own activity: it opens with the button, not recording yet
+                    if (key == "ptt") ctx.startActivity(android.content.Intent(ctx, PttActivity::class.java)) else go(route)
+                }
             }
             if (sorting) item {
                 CompactChip(onClick = { done() }, label = { Text("Listo") }, colors = ChipDefaults.chipColors(backgroundColor = HaBlue, contentColor = Color.Black))
